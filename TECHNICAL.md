@@ -16,6 +16,7 @@ notebook (nb01–nb03) or `results/metrics.json`.
 9. [Where it fails](#9-where-it-fails)
 10. [Error handling](#10-error-handling)
 11. [Limitations](#11-limitations)
+12. [Comparison with published work](#12-comparison-with-published-work)
 
 ---
 
@@ -82,7 +83,7 @@ the classes almost perfectly (nb01).
 | `reservation_status`, `reservation_status_date` | The label (Canceled / No-Show = 1) and its date | Dropped |
 | `assigned_room_type` | Set at check-in; assigned ≠ reserved → 5% cancel | Dropped |
 | `required_car_parking_spaces` | > 0 → **exactly 0%** cancel (7,416 rows): recorded at arrival | Dropped |
-| `country` | Portugal 57% vs others 24%. A likely cause is that nationality is only confirmed at check-in, so cancelled bookings keep a default; not verified, so dropped to be safe | Dropped |
+| `country` | Portugal 57% vs others 24%. The dataset's authors note that hotels often record country only at check-in (Antonio, de Almeida & Nunes, 2019, *Cornell Hospitality Quarterly*); the public file holds final values | Dropped |
 | `booking_changes` | Can change up to arrival | Dropped |
 | `deposit_type` = Non Refund | 99.4% cancel, but known at booking | **Kept** (see §9) |
 | `total_of_special_requests`, `adr` | May be updated after booking | Kept; a limitation (§11) |
@@ -253,3 +254,28 @@ The pipeline also checks its own inputs:
   post hoc and has no confidence interval.
 - **No causal claim about contacting guests:** ranking shows who is likely to cancel, not whether a
   reminder or deposit request would stop them.
+
+## 12. Comparison with published work
+Exploratory, run after the headline was fixed (nb04 → `results/published_comparison.csv`). The same
+models are rerun with the six post-outcome columns kept and/or a random 75/25 split instead of the
+2017 test.
+
+| Setup | LR ROC-AUC / acc. | LightGBM ROC-AUC / acc. |
+|---|---|---|
+| **Ours: columns dropped, test 2017** | **0.832 / 0.773** | **0.835 / 0.770** |
+| Columns dropped, random split | 0.860 / 0.810 | 0.913 / 0.846 |
+| Columns kept, test 2017 | 0.889 / 0.796 | 0.893 / 0.805 |
+| Columns kept, random split | 0.916 / 0.836 | 0.957 / 0.885 |
+
+- **The two shortcuts together** add about 0.12 ROC-AUC and 11 accuracy points without any gain
+  that would show up at booking time.
+- **A random split favours LightGBM.** Exact-duplicate group bookings land on both sides, and the
+  trees memorise them.
+- **[Antonio, de Almeida & Nunes (2019)](https://doi.org/10.1177/1938965519851466), the dataset's authors:**
+  - XGBoost on 8 hotels' system data, taken from the bookings log as it stood before check-in or
+    cancellation, plus external data that their models did not use.
+  - Test on bookings ending after 31 Aug 2017.
+  - Test ROC-AUC (their Table 4): city hotel C1 (40% cancellations) 0.86–0.93; resort R1 (26%)
+    0.82–0.88; median across the 8 hotels 0.78.
+- **Ours:** test ROC-AUC 0.837 (city) and 0.820 (resort). Their point-in-time extraction is what the
+  public file lacks.

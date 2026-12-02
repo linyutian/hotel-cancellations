@@ -69,6 +69,9 @@ committed in [`data/raw/`](data/README.md) with its SHA-256, so everything repro
 - **Where it fails:**
   - it under-predicts the resort hotel (22.5% vs 30.8% actual), because cancellations rose over time;
   - it can barely rank last-minute (0–7 days) and direct bookings.
+- **Compared with published work:**
+  - test ROC-AUC is 0.83; rerunning with post-check-in columns and a random split inflates it to 0.96 (nb04);
+  - the dataset's authors report 0.82–0.93 on comparable hotels, using richer data from the hotels' systems.
 
 ## Reproduce
 ```bash
@@ -79,7 +82,7 @@ python -m hotels.download    # checks the committed CSV's SHA-256 (downloads it 
 python -m hotels.prepare     # -> data/processed/bookings.parquet
 pytest                       # 19 tests, a few seconds; includes a headline-reproduction test
 python -m ipykernel install --user --name hotel-cancellations
-for n in 01_data_and_leakage 02_model_choice 03_test_and_impact; do
+for n in 01_data_and_leakage 02_model_choice 03_test_and_impact 04_published_comparison; do
   jupyter nbconvert --to notebook --execute --inplace \
     --ExecutePreprocessor.kernel_name=hotel-cancellations notebooks/$n.ipynb
 done
@@ -94,17 +97,17 @@ Everything is deterministic (seed 42). Notebook sources are in `notebooks/src/` 
 | Leakage table, cleaning counts, split sizes, `cancel_rate_by_month` | nb01 |
 | Validation comparison, rule threshold 330, model choice | nb02 → `results/experiments.csv`, `results/choice.json` |
 | Every test-period number, `capture_curve`, `calibration`, `overbooking_cost` | nb03 → `results/metrics.json`, `results/figures/` |
+| Comparison with published work (leaky columns / random split) | nb04 → `results/published_comparison.csv` |
 
 ## Repository
 ```
 README.md        this overview
 TECHNICAL.md     method, results, leakage checks, error handling, limitations
 src/hotels/      config, download, prepare, models, metrics, train, predict, plots
-notebooks/       01 data and leakage · 02 model choice · 03 test and impact
+notebooks/       01 data and leakage · 02 model choice · 03 test and impact · 04 published comparison
 tests/           pytest suite (cleaning, leakage, metrics, every predict error path, reproduction)
 results/         metrics, experiments and figures (light and dark)
-site/            the project page source (Hugo + PaperMod): cd site && hugo --gc --minify
-docs/            the built project page (GitHub Pages)
+docs/            the project page (GitHub Pages, static HTML)
 data/raw/        the dataset snapshot
 ```
 

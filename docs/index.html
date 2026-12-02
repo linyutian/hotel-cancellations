@@ -1,647 +1,321 @@
-<!DOCTYPE html>
-<html lang="en" dir="auto" data-theme="auto">
-
-<head><script src="/hotel-cancellations/livereload.js?mindelay=10&amp;v=2&amp;port=1414&amp;path=hotel-cancellations/livereload" data-no-instant defer></script><meta charset="utf-8">
-<meta http-equiv="X-UA-Compatible" content="IE=edge">
-<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<meta name="robots" content="index, follow">
-<title>Which Hotel Bookings Will Cancel? | Hotel Cancellation Forecast</title>
-<meta name="keywords" content="">
-<meta name="description" content="Predicting hotel booking cancellations from public data, compared with no-ML baselines and tested once on eight held-out months.">
-<meta name="author" content="Yutian Lin">
-<link rel="canonical" href="http://localhost:1414/hotel-cancellations/">
-<link crossorigin="anonymous" href="/hotel-cancellations/assets/css/stylesheet.e56444d79e16fb997b4146c15fe43537bc912a677256d62a2b4e1418f8ae83fb.css" integrity="sha256-5WRE154W&#43;5l7QUbBX&#43;Q1N7yRKmdyVtYqK04UGPiug/s=" rel="preload stylesheet" as="style">
-<link rel="icon" href="http://localhost:1414/hotel-cancellations/favicon.ico">
-<link rel="icon" type="image/png" sizes="16x16" href="http://localhost:1414/hotel-cancellations/favicon-16x16.png">
-<link rel="icon" type="image/png" sizes="32x32" href="http://localhost:1414/hotel-cancellations/favicon-32x32.png">
-<link rel="apple-touch-icon" href="http://localhost:1414/hotel-cancellations/apple-touch-icon.png">
-<link rel="mask-icon" href="http://localhost:1414/hotel-cancellations/safari-pinned-tab.svg">
-<meta name="theme-color" content="#2e2e33">
-<meta name="msapplication-TileColor" content="#2e2e33">
-<link rel="alternate" hreflang="en" href="http://localhost:1414/hotel-cancellations/">
-<noscript>
-    <style>
-        #theme-toggle,
-        .top-link {
-            display: none;
-        }
-
-    </style>
-    <style>
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --theme: rgb(29, 30, 32);
-                --entry: rgb(46, 46, 51);
-                --primary: rgb(218, 218, 219);
-                --secondary: rgb(155, 156, 157);
-                --tertiary: rgb(65, 66, 68);
-                --content: rgb(196, 196, 197);
-                --code-block-bg: rgb(46, 46, 51);
-                --code-bg: rgb(55, 56, 62);
-                --border: rgb(51, 51, 51);
-                color-scheme: dark;
-            }
-
-            .list {
-                background: var(--theme);
-            }
-
-            .toc {
-                background: var(--entry);
-            }
-        }
-
-    </style>
-</noscript>
-<script>
-    if (localStorage.getItem("pref-theme") === "dark") {
-        document.querySelector("html").dataset.theme = 'dark';
-    } else if (localStorage.getItem("pref-theme") === "light") {
-       document.querySelector("html").dataset.theme = 'light';
-    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        document.querySelector("html").dataset.theme = 'dark';
-    } else {
-        document.querySelector("html").dataset.theme = 'light';
-    }
-
-</script>
-<meta property="og:url" content="http://localhost:1414/hotel-cancellations/">
-  <meta property="og:site_name" content="Hotel Cancellation Forecast">
-  <meta property="og:title" content="Which Hotel Bookings Will Cancel?">
-  <meta property="og:description" content="Predicting hotel booking cancellations from public data, compared with no-ML baselines and tested once on eight held-out months.">
-  <meta property="og:locale" content="en_US">
-  <meta property="og:type" content="article">
-    <meta property="article:published_time" content="2026-12-02T00:00:00+00:00">
-    <meta property="article:modified_time" content="2026-12-02T00:00:00+00:00">
-
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Which Hotel Bookings Will Cancel?">
-  <meta name="twitter:description" content="Predicting hotel booking cancellations from public data, compared with no-ML baselines and tested once on eight held-out months.">
-
-
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    {
-      "@type": "ListItem",
-      "position":  1 ,
-      "name": "Which Hotel Bookings Will Cancel?",
-      "item": "http://localhost:1414/hotel-cancellations/"
-    }
-  ]
-}
-</script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  "headline": "Which Hotel Bookings Will Cancel?",
-  "name": "Which Hotel Bookings Will Cancel?",
-  "description": "Predicting hotel booking cancellations from public data, compared with no-ML baselines and tested once on eight held-out months.",
-  "keywords": [
-    
-  ],
-  "articleBody": "About a third of hotel bookings are cancelled. Hotels respond by overbooking and by following up with risky bookings. Both depend on knowing which bookings will cancel. This project predicts that probability at the moment a booking is made, using public data from two hotels in Portugal. Code and data: github.com/linyutian/hotel-cancellations.\nKey Findings Test period January – August 2017 (40,619 bookings), scored once, with the model and rule fixed in advance:\nThe model ranks risk far better than a no-ML rule: PR-AUC 0.80 [95% CI 0.77, 0.83] vs 0.62 for the rule and 0.39 for a random order. Its flags are more often right: when both flag the same 5,553 bookings, 95% of the model’s flags cancel, against 82% of the rule’s. Contacting the riskiest 20% of bookings finds 45% of all cancellations, against 37% with the rule. Overbooking costs about €325k less over eight months than overbooking by the historical cancellation rate (€359k vs €684k). This is an upper bound under stated assumptions (Section 7). It fails where behaviour shifts. It under-predicts the resort hotel, whose cancellation rate rose in 2017, and it barely ranks last-minute bookings. 1. The Problem and the No-ML Baseline The decision-maker is a hotel’s revenue manager, who needs two answers. Which bookings should be contacted for a reminder or a deposit request? How many extra rooms can be sold tonight? Overbook too little and rooms sit empty; overbook too much and guests are “walked” to another hotel at the hotel’s expense.\nHotels can do this without AI:\nHistorical rate: expect last year’s share of cancellations every night (41% at the city hotel, 26% at the resort). Rule of thumb: flag a booking with a non-refundable deposit, a past cancellation, or a lead time over 330 days. The threshold was fitted on the training year to give the rule its best chance. Both treat every flagged or unflagged booking the same. Risk depends on many facts at once: lead time, channel, travel agent, deposit, season, price, special requests. A model learns each fact’s weight from 78,589 past bookings and gives every booking its own probability. That probability can be ranked (who to contact) or summed per night (how far to overbook).\n2. Data and Leakage Checks Source: Hotel Booking Demand (Antonio, Almeida \u0026 Nunes, 2019, Data in Brief, CC BY 4.0). It holds 119,390 anonymised bookings at a Lisbon city hotel and an Algarve resort hotel, arrivals July 2015 – August 2017. Removing zero-guest bookings and two impossible prices leaves 119,208.\nThe data was exported after each stay, so some columns were filled in after the outcome. A booking-time fact should not split cancelled from kept bookings almost perfectly. Six columns failed that test and were dropped:\nColumn What gives it away Reservation status and its date The label itself Parking spaces Bookings with a parking space cancel 0% of the time: it is recorded on arrival Assigned room type Set at check-in Country Portugal 57% vs others 24%; probably confirmed at check-in Booking changes Can change up to arrival 3. Inputs, Output and Splits Input: 23 facts known at booking time: hotel, lead time, arrival month and weekday, nights; guests, meal plan, room type; market segment, channel, travel agent; deposit type, customer type; past cancellations and stays; waiting-list days, price per night, special requests. Output: the probability that the booking cancels. Label: cancelled or no-show (38.7% of 2017 bookings). Set Arrivals Bookings Use Training Jul 2015 – Jun 2016 49,107 Fit models and the rule Validation Jul – Dec 2016 29,482 Choose the model Test Jan – Aug 2017 40,619 Scored once The split is by date because a hotel learns from the past and predicts the future. A random split would put copies of the same group booking on both sides.\n4. Model Choice On the validation half-year, logistic regression and LightGBM (gradient-boosted trees) tie at PR-AUC 0.799 (difference −0.0001, 95% CI −0.008 to +0.009). The rule scores 0.599.\nLightGBM is usually stronger on tabular data because it finds interactions on its own; here they add nothing. Logistic regression was chosen because, at equal accuracy:\nits probabilities are closer to reality (Brier score 0.154 vs 0.162), which matters when they are summed for overbooking; it trains in about a second; its reasons can be read: a non-refundable deposit, past cancellations and certain travel agents raise risk. 5. Evaluation Held out: the chosen model was refit on 2015–16 and scored once on 2017. Nothing from 2017 shaped any choice. PR-AUC (main): how well the ranking puts cancellations at the top. A random order scores 0.387. Same workload: the model gets as many flags as the rule, and the two are compared on precision and recall. Calibration and euros: overbooking sums the probabilities, so totals matter as well as ranking. Uncertainty: 95% intervals from resampling whole arrival weeks. Not accuracy: predicting “nobody cancels” is 61% accurate and useless. 6. Results Ordering (2017) PR-AUC [95% CI] Cancellations found in the riskiest 20% Random order 0.387 20% No-ML rule 0.621 [0.573, 0.669] 37% Model 0.800 [0.771, 0.825] 45% Perfect hindsight 1.000 52% Same workload: flagging the same 5,553 bookings, the model is right 94.6% of the time vs 81.6% for the rule (gap +9 to +17 points). It catches 33% of all cancellations vs 29%. Beyond the easy case: with non-refundable bookings removed, the model still leads, at 0.61 vs 0.39. LightGBM, scored for transparency only, matches the model (0.799). 7. Business Impact: Overbooking For each hotel and night, the hotel overbooks by the expected number of cancellations:\nPolicy (Jan – Aug 2017) Empty rooms Walked guests Cost No overbooking 15,734 0 €1,872k Historical rate per hotel (no ML) 2,682 1,776 €684k Historical rate per hotel and deposit type (no ML, added after the first test run) 2,573 686 €456k Model 2,062 493 €359k Saving: the model saves €325k vs the historical rate (95% CI €255k – €405k). Against the stronger, post-hoc no-ML policy it saves €97k. Why: cancellations cluster in group blocks on particular nights. A flat rate spreads them evenly; the model’s forecast moves with the bookings on the books. Its average error is 5.3 rooms a night, against 9.2 for the flat rate. Assumptions: an empty room costs the night’s rate, and a walked guest costs 2× (saving €264k at 1.5×, €446k at 3×); every night is full, since the data has no room counts, so the figures are upper bounds. 8. Where It Fails Group (2017) Actual rate Predicted PR-AUC model PR-AUC rule City hotel 42.6% 40.8% 0.83 0.66 Resort hotel 30.8% 22.5% 0.72 0.49 Booked 0–7 days ahead 8.7% 10.3% 0.24 0.13 Direct bookings 15.5% 14.3% 0.29 0.24 Drift: the resort’s cancellation rate rose from 25% to 31%, and the model, trained on the past, misses it. Overall it under-predicts 2017 cancellations by 10%. In use it needs monthly refits. Last-minute and direct bookings rarely cancel, and when they do, the reason is not in the data. Non-refundable bookings cancel 99% of the time. They are mostly group and tour-operator blocks, probably released when unsold. The model learns this for these two hotels, but it would not transfer to a hotel where “non-refundable” means paid. 9. Error Handling python -m hotels.predict bookings.csv scores new bookings. Bad input stops with a one-line message and exit code 2; recoverable issues print a warning and scoring continues. Every case below is covered by a test.\nInput Behaviour Missing, empty or unreadable file; missing columns Error naming the problem Text or negative numbers; impossible dates (31 April) Error naming the rows No trained model Error with the command to build it Post-stay columns (e.g. reservation status) included Warning; ignored, so they cannot leak Unseen travel agent or segment Warning; scored as “other” Zero guests Warning; scored and flagged The data step also refuses a file whose SHA-256 hash has changed, and a test checks that the published numbers reproduce.\n10. Limitations Two hotels, one country, 2015–17: this is a method to refit on a hotel’s own data, not a ready model. Upper-bound euros: every night is assumed full, the walk cost is assumed, and each booking counts for one night. Final values only: special requests and price may have been updated after booking. One baseline added late: the stronger no-ML overbooking policy came after the first test run, and it is labelled as such. Prediction, not cause: the model says who is likely to cancel, not whether a reminder would change that. Reproduce git clone https://github.com/linyutian/hotel-cancellations.git \u0026\u0026 cd hotel-cancellations uv venv --python 3.14 \u0026\u0026 source .venv/bin/activate # macOS: brew install libomp uv pip install -r requirements-lock.txt \u0026\u0026 uv pip install -e . --no-deps python -m hotels.prepare \u0026\u0026 pytest # 19 tests, incl. the headline check The data is in the repository and every result is deterministic. The README maps each number and figure to its notebook; the full method is in TECHNICAL.md.\n",
-  "wordCount" : "1476",
-  "inLanguage": "en",
-  "datePublished": "2026-12-02T00:00:00Z",
-  "dateModified": "2026-12-02T00:00:00Z",
-  "author":{
-    "@type": "Person",
-    "name": "Yutian Lin"
-  },
-  "mainEntityOfPage": {
-    "@type": "WebPage",
-    "@id": "http://localhost:1414/hotel-cancellations/"
-  },
-  "publisher": {
-    "@type": "Organization",
-    "name": "Hotel Cancellation Forecast",
-    "logo": {
-      "@type": "ImageObject",
-      "url": "http://localhost:1414/hotel-cancellations/favicon.ico"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hotel Cancellation Forecast</title>
+<meta name="description" content="Predicting which hotel bookings will cancel, compared with no-ML baselines and published work, tested once on eight held-out months.">
+<style>
+  .findings { background: var(--surface); border-radius: 10px; padding: 14px 18px 14px 34px; margin: 24px 0 8px; }
+  .findings li { margin: 6px 0; }
+  .findings li::marker { color: var(--accent); }
+  :root {
+    --bg: #fcfcfb; --surface: #f3f2ef; --ink: #0b0b0b; --muted: #52514e; --line: #e4e3df;
+    --accent: #2a78d6; --rule: #eb6834; --link: #1f63b5; --note-bg: #eaf1fb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1a1a19; --surface: #242422; --ink: #f0efec; --muted: #c3c2b7; --line: #33332f;
+      --accent: #5a9cea; --rule: #f07a4a; --link: #8bb8f0; --note-bg: #1d2530;
     }
   }
-}
-</script>
+  :root[data-theme="dark"] {
+    --bg: #1a1a19; --surface: #242422; --ink: #f0efec; --muted: #c3c2b7; --line: #33332f;
+    --accent: #5a9cea; --rule: #f07a4a; --link: #8bb8f0; --note-bg: #1d2530;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 780px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.35rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.05rem; margin: 28px 0 8px; }
+  p, li, figcaption { max-width: 70ch; overflow-wrap: anywhere; }
+  a { color: var(--link); text-underline-offset: 2px; }
+  code { font: 0.88em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--surface); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .lede { font-size: 1.12rem; color: var(--muted); margin: 0 0 16px; }
+  .note { background: var(--note-bg); border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 4px; font-size: 0.92rem; }
+  nav { font-size: 0.9rem; color: var(--muted); margin: 20px 0 0; line-height: 1.9; }
+  nav a { margin-right: 10px; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 16px; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 0.82rem; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  tr.hl td { font-weight: 650; }
+  tr.hl td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+  figure { margin: 20px 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 6px; }
+  figcaption { font-size: 0.86rem; color: var(--muted); margin-top: 6px; }
+  footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.86rem; color: var(--muted); }
+  @media (max-width: 480px) { h1 { font-size: 1.6rem; } h2 { font-size: 1.2rem; } th, td { padding: 6px 7px; } }
+</style>
 </head>
-<body id="top">
-    <header class="header">
-    <nav class="header-nav">
-        <div class="logo">
-            <a href="http://localhost:1414/hotel-cancellations/" accesskey="h" title="Hotel Cancellation Forecast (Alt + H)">Hotel Cancellation Forecast</a>
-            <div class="logo-switches">
-                <button id="theme-toggle" class="theme-toggle" accesskey="t" title="(Alt + T)" aria-label="Toggle theme">
-                    <svg class="moon" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                        stroke-linejoin="round">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                    </svg>
-                    <svg class="sun" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                        stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="5"></circle>
-                        <line x1="12" y1="1" x2="12" y2="3"></line>
-                        <line x1="12" y1="21" x2="12" y2="23"></line>
-                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                        <line x1="1" y1="12" x2="3" y2="12"></line>
-                        <line x1="21" y1="12" x2="23" y2="12"></line>
-                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                    </svg>
-                </button>
-            </div>
-        </div>
-        <ul id="menu" class="menu">
-        </ul>
-    </nav>
+<body>
+<main>
+
+<header>
+  <h1>Which hotel bookings will cancel?</h1>
+  <p class="lede">About a third of hotel bookings are cancelled. Hotels respond by overbooking and by following up with
+  risky bookings, and both depend on knowing which bookings will cancel. This project predicts that probability when a
+  booking is made, using public data from two hotels in Portugal.</p>
+  <nav aria-label="Sections">
+    <a href="#problem">Problem</a><a href="#data">Data</a><a href="#task">Input and output</a><a href="#models">Model choice</a>
+    <a href="#evaluation">Evaluation</a><a href="#results">Results</a><a href="#impact">Impact</a>
+    <a href="#published">Published work</a><a href="#failures">Where it fails</a><a href="#errors">Error handling</a>
+    <a href="#limitations">Limitations</a><a href="#reproduce">Reproduce</a>
+  </nav>
 </header>
-<main class="main">
 
-<article class="post-single">
-  <header class="post-header">
-    
-    <h1 class="post-title entry-hint-parent">
-      Which Hotel Bookings Will Cancel?
-    </h1>
-    <div class="post-meta">
-
-<span title='2026-12-02 00:00:00 +0000 UTC'>December 2, 2026</span>&nbsp;·&nbsp;<span>7 min</span>&nbsp;·&nbsp;<span>Yutian Lin</span>
-
-</div>
-  </header> <details class="toc" >
-    <summary accesskey="c" title="(Alt + C)">
-        <span class="title">Table of Contents</span>
-    </summary>
-
-    <div class="inner"><ul>
-            <li>
-                <a href="#key-findings" aria-label="Key Findings">Key Findings</a></li>
-            <li>
-                <a href="#1-the-problem-and-the-no-ml-baseline" aria-label="1. The Problem and the No-ML Baseline">1. The Problem and the No-ML Baseline</a></li>
-            <li>
-                <a href="#2-data-and-leakage-checks" aria-label="2. Data and Leakage Checks">2. Data and Leakage Checks</a></li>
-            <li>
-                <a href="#3-inputs-output-and-splits" aria-label="3. Inputs, Output and Splits">3. Inputs, Output and Splits</a></li>
-            <li>
-                <a href="#4-model-choice" aria-label="4. Model Choice">4. Model Choice</a></li>
-            <li>
-                <a href="#5-evaluation" aria-label="5. Evaluation">5. Evaluation</a></li>
-            <li>
-                <a href="#6-results" aria-label="6. Results">6. Results</a></li>
-            <li>
-                <a href="#7-business-impact-overbooking" aria-label="7. Business Impact: Overbooking">7. Business Impact: Overbooking</a></li>
-            <li>
-                <a href="#8-where-it-fails" aria-label="8. Where It Fails">8. Where It Fails</a></li>
-            <li>
-                <a href="#9-error-handling" aria-label="9. Error Handling">9. Error Handling</a></li>
-            <li>
-                <a href="#10-limitations" aria-label="10. Limitations">10. Limitations</a></li>
-            <li>
-                <a href="#reproduce" aria-label="Reproduce">Reproduce</a>
-            </li>
-        </ul>
-    </div>
-</details>
-
-  <div class="post-content md-content"><p>About a third of hotel bookings are cancelled. Hotels respond by overbooking and by following up with risky bookings. Both depend on knowing which bookings will cancel. This project predicts that probability at the moment a booking is made, using public data from two hotels in Portugal. Code and data: <a href="https://github.com/linyutian/hotel-cancellations">github.com/linyutian/hotel-cancellations</a>.</p>
-<h2 id="key-findings">Key Findings<a hidden class="anchor" aria-hidden="true" href="#key-findings">#</a></h2>
-<p>Test period January – August 2017 (40,619 bookings), scored once, with the model and rule fixed in advance:</p>
-<ul>
-<li><strong>The model ranks risk far better than a no-ML rule:</strong> PR-AUC 0.80 [95% CI 0.77, 0.83] vs 0.62 for the rule and 0.39 for a random order.</li>
-<li><strong>Its flags are more often right:</strong> when both flag the same 5,553 bookings, 95% of the model&rsquo;s flags cancel, against 82% of the rule&rsquo;s.</li>
-<li><strong>Contacting the riskiest 20% of bookings finds 45% of all cancellations</strong>, against 37% with the rule.</li>
-<li><strong>Overbooking costs about €325k less over eight months</strong> than overbooking by the historical cancellation rate (€359k vs €684k). This is an upper bound under stated assumptions (Section 7).</li>
-<li><strong>It fails where behaviour shifts.</strong> It under-predicts the resort hotel, whose cancellation rate rose in 2017, and it barely ranks last-minute bookings.</li>
+<h2 id="findings">Key findings</h2>
+<p>Test period January – August 2017 (40,619 bookings), scored once with the model and rule fixed in advance:</p>
+<ul class="findings">
+  <li><strong>The model ranks risk far better than a no-ML rule:</strong> PR-AUC 0.80 [95% CI 0.77, 0.83] vs 0.62 for
+  the rule and 0.39 for a random order.</li>
+  <li><strong>Its flags are more often right:</strong> when both flag the same 5,553 bookings, 95% of the model's flags
+  cancel, against 82% of the rule's.</li>
+  <li><strong>Contacting the riskiest 20% of bookings finds 45% of all cancellations</strong>, against 37% with the
+  rule.</li>
+  <li><strong>Overbooking costs about €325k less over eight months</strong> than overbooking by the historical
+  cancellation rate (€359k vs €684k). This is an upper bound under stated assumptions (<a href="#impact">Section 7</a>).</li>
+  <li><strong>The scores are lower than many published on this data, because the test is honest:</strong> ROC-AUC 0.83
+  vs up to 0.96 when we rerun the same models with post-check-in columns and a random split. The dataset's own authors,
+  using richer hotel-system data, report 0.82–0.93 on comparable city and resort hotels (<a href="#published">Section 8</a>).</li>
+  <li><strong>It fails where behaviour shifts:</strong> it under-predicts the resort hotel, whose cancellation rate
+  rose in 2017, and it barely ranks last-minute bookings.</li>
 </ul>
-<h2 id="1-the-problem-and-the-no-ml-baseline">1. The Problem and the No-ML Baseline<a hidden class="anchor" aria-hidden="true" href="#1-the-problem-and-the-no-ml-baseline">#</a></h2>
-<p>The decision-maker is a hotel&rsquo;s <strong>revenue manager</strong>, who needs two answers. Which bookings should be contacted for a reminder or a deposit request? How many extra rooms can be sold tonight? Overbook too little and rooms sit empty; overbook too much and guests are &ldquo;walked&rdquo; to another hotel at the hotel&rsquo;s expense.</p>
+
+<h2 id="problem">1. The problem and the no-ML baseline</h2>
+<p>The decision-maker is a hotel's <strong>revenue manager</strong>, who needs two answers. Which bookings should be
+contacted for a reminder or a deposit request? How many extra rooms can be sold tonight? Overbook too little and rooms
+sit empty; overbook too much and guests are "walked" to another hotel at the hotel's expense.</p>
 <p>Hotels can do this without AI:</p>
 <ul>
-<li><strong>Historical rate:</strong> expect last year&rsquo;s share of cancellations every night (41% at the city hotel, 26% at the resort).</li>
-<li><strong>Rule of thumb:</strong> flag a booking with a non-refundable deposit, a past cancellation, or a lead time over 330 days. The threshold was fitted on the training year to give the rule its best chance.</li>
+  <li><strong>Historical rate:</strong> expect last year's share of cancellations every night (41% at the city hotel,
+  26% at the resort).</li>
+  <li><strong>Rule of thumb:</strong> flag a booking with a non-refundable deposit, a past cancellation, or a lead time
+  over 330 days. The threshold was fitted on the training year to give the rule its best chance.</li>
 </ul>
-<p>Both treat every flagged or unflagged booking the same. Risk depends on many facts at once: lead time, channel, travel agent, deposit, season, price, special requests. A model learns each fact&rsquo;s weight from 78,589 past bookings and gives every booking its own probability. That probability can be ranked (who to contact) or summed per night (how far to overbook).</p>
-<h2 id="2-data-and-leakage-checks">2. Data and Leakage Checks<a hidden class="anchor" aria-hidden="true" href="#2-data-and-leakage-checks">#</a></h2>
-<p><strong>Source:</strong> <a href="https://doi.org/10.1016/j.dib.2018.11.126">Hotel Booking Demand</a> (Antonio, Almeida &amp; Nunes, 2019, <em>Data in Brief</em>, CC BY 4.0). It holds 119,390 anonymised bookings at a Lisbon city hotel and an Algarve resort hotel, arrivals July 2015 – August 2017. Removing zero-guest bookings and two impossible prices leaves 119,208.</p>
-<p>The data was exported after each stay, so some columns were filled in after the outcome. A booking-time fact should not split cancelled from kept bookings almost perfectly. Six columns failed that test and were dropped:</p>
-<table>
-	<thead>
-			<tr>
-					<th>Column</th>
-					<th>What gives it away</th>
-			</tr>
-	</thead>
-	<tbody>
-			<tr>
-					<td>Reservation status and its date</td>
-					<td>The label itself</td>
-			</tr>
-			<tr>
-					<td>Parking spaces</td>
-					<td>Bookings with a parking space cancel <strong>0%</strong> of the time: it is recorded on arrival</td>
-			</tr>
-			<tr>
-					<td>Assigned room type</td>
-					<td>Set at check-in</td>
-			</tr>
-			<tr>
-					<td>Country</td>
-					<td>Portugal 57% vs others 24%; probably confirmed at check-in</td>
-			</tr>
-			<tr>
-					<td>Booking changes</td>
-					<td>Can change up to arrival</td>
-			</tr>
-	</tbody>
-</table>
-<h2 id="3-inputs-output-and-splits">3. Inputs, Output and Splits<a hidden class="anchor" aria-hidden="true" href="#3-inputs-output-and-splits">#</a></h2>
+<p>Both treat every flagged or unflagged booking the same. Risk depends on many facts at once: lead time, channel,
+travel agent, deposit, season, price, special requests. A model learns each fact's weight from 78,589 past bookings and
+gives every booking its own probability. That probability can be ranked (who to contact) or summed per night (how far
+to overbook).</p>
+
+<h2 id="data">2. Data and leakage checks</h2>
+<p><strong>Source:</strong> <a href="https://doi.org/10.1016/j.dib.2018.11.126">Hotel Booking Demand</a> (Antonio,
+Almeida &amp; Nunes, 2019, <i>Data in Brief</i>, CC BY 4.0). It holds 119,390 anonymised bookings at a Lisbon city
+hotel and an Algarve resort hotel, arrivals July 2015 – August 2017. Removing zero-guest bookings and two impossible
+prices leaves 119,208.</p>
+<p>The file holds each booking's final values, so some columns were filled in after the outcome. A booking-time fact
+should not split cancelled from kept bookings almost perfectly. Six columns failed that test and were dropped:</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Column</th><th>What gives it away</th></tr></thead>
+  <tbody>
+    <tr><td>Reservation status and its date</td><td>The label itself</td></tr>
+    <tr><td>Parking spaces</td><td>Bookings with a parking space cancel <strong>0%</strong> of the time: it is recorded on arrival</td></tr>
+    <tr><td>Assigned room type</td><td>Set at check-in</td></tr>
+    <tr><td>Country</td><td>Portugal 57% vs others 24%; hotels often record it only at check-in (Antonio et al., 2019)</td></tr>
+    <tr><td>Booking changes</td><td>Can change up to arrival</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="task">3. Inputs, output and splits</h2>
 <ul>
-<li><strong>Input:</strong> 23 facts known at booking time:
+  <li><strong>Input:</strong> 23 facts known at booking time: hotel, lead time, arrival month and weekday, nights,
+  guests, meal plan, room type, market segment, channel, travel agent, deposit type, customer type, past cancellations
+  and stays, waiting-list days, price per night, special requests.</li>
+  <li><strong>Output:</strong> the probability that the booking cancels.</li>
+  <li><strong>Label:</strong> cancelled or no-show (38.7% of 2017 bookings).</li>
+</ul>
+<div class="table-wrap"><table>
+  <thead><tr><th>Set</th><th>Arrivals</th><th class="n">Bookings</th><th>Use</th></tr></thead>
+  <tbody>
+    <tr><td>Training</td><td>Jul 2015 – Jun 2016</td><td class="n">49,107</td><td>Fit models and the rule</td></tr>
+    <tr><td>Validation</td><td>Jul – Dec 2016</td><td class="n">29,482</td><td>Choose the model</td></tr>
+    <tr class="hl"><td>Test</td><td>Jan – Aug 2017</td><td class="n">40,619</td><td>Scored once</td></tr>
+  </tbody>
+</table></div>
+<p>The split is by date because a hotel learns from the past and predicts the future. A random split would put copies
+of the same group booking on both sides.</p>
+
+<h2 id="models">4. Model choice</h2>
+<p>On the validation half-year, <strong>logistic regression</strong> and <strong>LightGBM</strong> (gradient-boosted
+trees) tie at PR-AUC 0.799 (difference −0.0001, 95% CI −0.008 to +0.009). The rule scores 0.599. LightGBM is usually
+stronger on tabular data because it finds interactions on its own; here they add nothing. At equal accuracy, logistic
+regression was chosen because:</p>
 <ul>
-<li>hotel, lead time, arrival month and weekday, nights;</li>
-<li>guests, meal plan, room type;</li>
-<li>market segment, channel, travel agent;</li>
-<li>deposit type, customer type;</li>
-<li>past cancellations and stays;</li>
-<li>waiting-list days, price per night, special requests.</li>
+  <li><strong>its probabilities are closer to reality</strong> (Brier score 0.154 vs 0.162), which matters when they
+  are summed for overbooking;</li>
+  <li><strong>it trains in about a second;</strong></li>
+  <li><strong>its reasons can be read:</strong> a non-refundable deposit, past cancellations and certain travel agents
+  raise risk.</li>
 </ul>
-</li>
-<li><strong>Output:</strong> the probability that the booking cancels.</li>
-<li><strong>Label:</strong> cancelled or no-show (38.7% of 2017 bookings).</li>
-</ul>
-<table>
-	<thead>
-			<tr>
-					<th>Set</th>
-					<th>Arrivals</th>
-					<th>Bookings</th>
-					<th>Use</th>
-			</tr>
-	</thead>
-	<tbody>
-			<tr>
-					<td>Training</td>
-					<td>Jul 2015 – Jun 2016</td>
-					<td>49,107</td>
-					<td>Fit models and the rule</td>
-			</tr>
-			<tr>
-					<td>Validation</td>
-					<td>Jul – Dec 2016</td>
-					<td>29,482</td>
-					<td>Choose the model</td>
-			</tr>
-			<tr>
-					<td><strong>Test</strong></td>
-					<td><strong>Jan – Aug 2017</strong></td>
-					<td><strong>40,619</strong></td>
-					<td><strong>Scored once</strong></td>
-			</tr>
-	</tbody>
-</table>
-<p>The split is by date because a hotel learns from the past and predicts the future. A random split would put copies of the same group booking on both sides.</p>
-<h2 id="4-model-choice">4. Model Choice<a hidden class="anchor" aria-hidden="true" href="#4-model-choice">#</a></h2>
-<p>On the validation half-year, <strong>logistic regression</strong> and <strong>LightGBM</strong> (gradient-boosted trees) tie at PR-AUC 0.799 (difference −0.0001, 95% CI −0.008 to +0.009). The rule scores 0.599.</p>
-<p>LightGBM is usually stronger on tabular data because it finds interactions on its own; here they add nothing. Logistic regression was chosen because, at equal accuracy:</p>
+
+<h2 id="evaluation">5. Evaluation</h2>
 <ul>
-<li><strong>its probabilities are closer to reality</strong> (Brier score 0.154 vs 0.162), which matters when they are summed for overbooking;</li>
-<li><strong>it trains in about a second;</strong></li>
-<li><strong>its reasons can be read:</strong> a non-refundable deposit, past cancellations and certain travel agents raise risk.</li>
+  <li><strong>Held out:</strong> the chosen model was refit on 2015–16 and scored once on 2017. Nothing from 2017
+  shaped any choice.</li>
+  <li><strong>PR-AUC (main):</strong> how well the ranking puts cancellations at the top. A random order scores 0.387.</li>
+  <li><strong>Same workload:</strong> the model gets as many flags as the rule, and the two are compared on precision
+  and recall.</li>
+  <li><strong>Calibration and euros:</strong> overbooking sums the probabilities, so totals matter as well as ranking.</li>
+  <li><strong>Uncertainty:</strong> 95% intervals from resampling whole arrival weeks.</li>
+  <li><strong>Not accuracy:</strong> predicting "nobody cancels" is 61% accurate and useless.</li>
 </ul>
-<h2 id="5-evaluation">5. Evaluation<a hidden class="anchor" aria-hidden="true" href="#5-evaluation">#</a></h2>
+
+<h2 id="results">6. Results</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Ordering (2017)</th><th class="n">PR-AUC [95% CI]</th><th class="n">Cancellations found in the riskiest 20%</th></tr></thead>
+  <tbody>
+    <tr><td>Random order</td><td class="n">0.387</td><td class="n">20%</td></tr>
+    <tr><td>No-ML rule</td><td class="n">0.621 [0.573, 0.669]</td><td class="n">37%</td></tr>
+    <tr class="hl"><td>Model</td><td class="n">0.800 [0.771, 0.825]</td><td class="n">45%</td></tr>
+    <tr><td>Perfect hindsight</td><td class="n">1.000</td><td class="n">52%</td></tr>
+  </tbody>
+</table></div>
+<figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/capture_curve_dark.png">
+    <img src="figures/capture_curve_light.png" alt="Share of 2017 cancellations found when contacting bookings riskiest first. After 20% of bookings, the model has found 45%, the rule 37%, random order 20% and perfect hindsight 52%." loading="lazy">
+  </picture>
+</figure>
 <ul>
-<li><strong>Held out:</strong> the chosen model was refit on 2015–16 and scored once on 2017. Nothing from 2017 shaped any choice.</li>
-<li><strong>PR-AUC (main):</strong> how well the ranking puts cancellations at the top. A random order scores 0.387.</li>
-<li><strong>Same workload:</strong> the model gets as many flags as the rule, and the two are compared on precision and recall.</li>
-<li><strong>Calibration and euros:</strong> overbooking sums the probabilities, so totals matter as well as ranking.</li>
-<li><strong>Uncertainty:</strong> 95% intervals from resampling whole arrival weeks.</li>
-<li><strong>Not accuracy:</strong> predicting &ldquo;nobody cancels&rdquo; is 61% accurate and useless.</li>
+  <li><strong>Same workload:</strong> flagging the same 5,553 bookings, the model is right 94.6% of the time vs 81.6%
+  for the rule (gap +9 to +17 points), and catches 33% of all cancellations vs 29%.</li>
+  <li><strong>Beyond the easy case:</strong> with non-refundable bookings removed, the model still leads, at 0.61 vs
+  0.39. LightGBM, scored for transparency only, matches the model (0.799).</li>
 </ul>
-<h2 id="6-results">6. Results<a hidden class="anchor" aria-hidden="true" href="#6-results">#</a></h2>
-<table>
-	<thead>
-			<tr>
-					<th>Ordering (2017)</th>
-					<th>PR-AUC [95% CI]</th>
-					<th>Cancellations found in the riskiest 20%</th>
-			</tr>
-	</thead>
-	<tbody>
-			<tr>
-					<td>Random order</td>
-					<td>0.387</td>
-					<td>20%</td>
-			</tr>
-			<tr>
-					<td>No-ML rule</td>
-					<td>0.621 [0.573, 0.669]</td>
-					<td>37%</td>
-			</tr>
-			<tr>
-					<td><strong>Model</strong></td>
-					<td><strong>0.800 [0.771, 0.825]</strong></td>
-					<td><strong>45%</strong></td>
-			</tr>
-			<tr>
-					<td>Perfect hindsight</td>
-					<td>1.000</td>
-					<td>52%</td>
-			</tr>
-	</tbody>
-</table>
-<p><img alt="Share of 2017 cancellations found when contacting bookings riskiest first. After 20% of bookings, the model has found 45%, the rule 37%, random order 20% and perfect hindsight 52%." decoding="async" height="672" loading="lazy" src="/hotel-cancellations/capture-curve_hu_9a7843e781c842e4.webp" width="1120"></p>
-<ul>
-<li><strong>Same workload:</strong> flagging the same 5,553 bookings, the model is right 94.6% of the time vs 81.6% for the rule (gap +9 to +17 points). It catches 33% of all cancellations vs 29%.</li>
-<li><strong>Beyond the easy case:</strong> with non-refundable bookings removed, the model still leads, at 0.61 vs 0.39. LightGBM, scored for transparency only, matches the model (0.799).</li>
-</ul>
-<h2 id="7-business-impact-overbooking">7. Business Impact: Overbooking<a hidden class="anchor" aria-hidden="true" href="#7-business-impact-overbooking">#</a></h2>
+
+<h2 id="impact">7. Business impact: overbooking</h2>
 <p>For each hotel and night, the hotel overbooks by the expected number of cancellations:</p>
-<table>
-	<thead>
-			<tr>
-					<th>Policy (Jan – Aug 2017)</th>
-					<th>Empty rooms</th>
-					<th>Walked guests</th>
-					<th>Cost</th>
-			</tr>
-	</thead>
-	<tbody>
-			<tr>
-					<td>No overbooking</td>
-					<td>15,734</td>
-					<td>0</td>
-					<td>€1,872k</td>
-			</tr>
-			<tr>
-					<td>Historical rate per hotel (no ML)</td>
-					<td>2,682</td>
-					<td>1,776</td>
-					<td>€684k</td>
-			</tr>
-			<tr>
-					<td>Historical rate per hotel and deposit type (no ML, added after the first test run)</td>
-					<td>2,573</td>
-					<td>686</td>
-					<td>€456k</td>
-			</tr>
-			<tr>
-					<td><strong>Model</strong></td>
-					<td><strong>2,062</strong></td>
-					<td><strong>493</strong></td>
-					<td><strong>€359k</strong></td>
-			</tr>
-	</tbody>
-</table>
-<p><img alt="Cost of empty rooms plus walked guests, January to August 2017: no overbooking €1,872k, historical rate €684k, model €359k." decoding="async" height="480" loading="lazy" src="/hotel-cancellations/overbooking-cost_hu_8b75e6ae170ad9df.webp" width="1120"></p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Policy (Jan – Aug 2017)</th><th class="n">Empty rooms</th><th class="n">Walked guests</th><th class="n">Cost</th></tr></thead>
+  <tbody>
+    <tr><td>No overbooking</td><td class="n">15,734</td><td class="n">0</td><td class="n">€1,872k</td></tr>
+    <tr><td>Historical rate per hotel (no ML)</td><td class="n">2,682</td><td class="n">1,776</td><td class="n">€684k</td></tr>
+    <tr><td>Historical rate per hotel and deposit type (no ML, added after the first test run)</td><td class="n">2,573</td><td class="n">686</td><td class="n">€456k</td></tr>
+    <tr class="hl"><td>Model</td><td class="n">2,062</td><td class="n">493</td><td class="n">€359k</td></tr>
+  </tbody>
+</table></div>
+<figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/overbooking_cost_dark.png">
+    <img src="figures/overbooking_cost_light.png" alt="Cost of empty rooms plus walked guests, January to August 2017: no overbooking 1,872 thousand euros, historical rate 684 thousand euros, model 359 thousand euros." loading="lazy">
+  </picture>
+</figure>
 <ul>
-<li><strong>Saving:</strong> the model saves <strong>€325k</strong> vs the historical rate (95% CI €255k – €405k). Against the stronger, post-hoc no-ML policy it saves €97k.</li>
-<li><strong>Why:</strong> cancellations cluster in group blocks on particular nights. A flat rate spreads them evenly; the model&rsquo;s forecast moves with the bookings on the books. Its average error is 5.3 rooms a night, against 9.2 for the flat rate.</li>
-<li><strong>Assumptions:</strong>
+  <li><strong>Saving:</strong> the model saves <strong>€325k</strong> vs the historical rate (95% CI €255k – €405k),
+  and €97k vs the stronger, post-hoc no-ML policy.</li>
+  <li><strong>Why:</strong> cancellations cluster in group blocks on particular nights. A flat rate spreads them evenly;
+  the model's forecast moves with the bookings on the books (average error 5.3 rooms a night vs 9.2).</li>
+</ul>
+<p class="note"><strong>Assumptions.</strong> An empty room costs the night's rate; a walked guest costs
+<strong>2×</strong> (saving €264k at 1.5×, €446k at 3×). The data has no room counts, so every night is assumed full,
+which makes these <strong>upper bounds</strong>.</p>
+
+<h2 id="published">8. Comparison with published work</h2>
+<p>Higher scores are often reported on this dataset. Two shortcuts explain most of the gap: keeping columns recorded
+after the outcome, and splitting at random, which puts copies of the same group booking in both training and test. We
+reran our own models under each shortcut:</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Same data, same models</th><th class="n">Logistic regression ROC-AUC / accuracy</th><th class="n">LightGBM ROC-AUC / accuracy</th></tr></thead>
+  <tbody>
+    <tr class="hl"><td>Ours: post-check-in columns dropped, test on 2017</td><td class="n">0.832 / 77%</td><td class="n">0.835 / 77%</td></tr>
+    <tr><td>Columns dropped, random split</td><td class="n">0.860 / 81%</td><td class="n">0.913 / 85%</td></tr>
+    <tr><td>Columns kept, test on 2017</td><td class="n">0.889 / 80%</td><td class="n">0.893 / 80%</td></tr>
+    <tr><td>Columns kept, random split</td><td class="n">0.916 / 84%</td><td class="n">0.957 / 88%</td></tr>
+  </tbody>
+</table></div>
 <ul>
-<li>an empty room costs the night&rsquo;s rate, and a walked guest costs <strong>2×</strong> (saving €264k at 1.5×, €446k at 3×);</li>
-<li>every night is full, since the data has no room counts, so the figures are <strong>upper bounds</strong>.</li>
+  <li><strong>Both shortcuts together</strong> lift ROC-AUC from 0.83 to 0.96 and accuracy from 77% to 88% with no real
+  improvement, since the extra signal is not available when a booking is made.</li>
+  <li><strong>A random split also flatters LightGBM</strong> (0.913 vs 0.860): it memorises repeated group bookings.
+  Tested on a later period, the two models tie, which supports choosing the simpler one.</li>
+  <li><strong>The dataset's authors</strong> (<a href="https://doi.org/10.1177/1938965519851466">Antonio, de Almeida
+  &amp; Nunes, 2019</a>) also test on a later period, with XGBoost and richer data from the hotels' systems: each
+  booking's details as they stood before check-in, which lets them use country and booking changes legitimately. On
+  their test sets, ROC-AUC is 0.86–0.93 for a city hotel with a 40% cancellation rate, 0.82–0.88 for a resort hotel with 26%, and a
+  median of 0.78 across eight hotels. Our 0.84 (city) and 0.82 (resort) sit at the lower end of the first two ranges;
+  closing the gap would need their point-in-time data, which the public file does not have.</li>
 </ul>
-</li>
-</ul>
-<h2 id="8-where-it-fails">8. Where It Fails<a hidden class="anchor" aria-hidden="true" href="#8-where-it-fails">#</a></h2>
-<table>
-	<thead>
-			<tr>
-					<th>Group (2017)</th>
-					<th>Actual rate</th>
-					<th>Predicted</th>
-					<th>PR-AUC model</th>
-					<th>PR-AUC rule</th>
-			</tr>
-	</thead>
-	<tbody>
-			<tr>
-					<td>City hotel</td>
-					<td>42.6%</td>
-					<td>40.8%</td>
-					<td>0.83</td>
-					<td>0.66</td>
-			</tr>
-			<tr>
-					<td>Resort hotel</td>
-					<td>30.8%</td>
-					<td>22.5%</td>
-					<td>0.72</td>
-					<td>0.49</td>
-			</tr>
-			<tr>
-					<td>Booked 0–7 days ahead</td>
-					<td>8.7%</td>
-					<td>10.3%</td>
-					<td>0.24</td>
-					<td>0.13</td>
-			</tr>
-			<tr>
-					<td>Direct bookings</td>
-					<td>15.5%</td>
-					<td>14.3%</td>
-					<td>0.29</td>
-					<td>0.24</td>
-			</tr>
-	</tbody>
-</table>
-<p><img alt="Monthly cancellation rate by hotel, July 2015 to August 2017. The resort hotel&rsquo;s rate rises from about 16% in January 2017 to 39% by August." decoding="async" height="672" loading="lazy" src="/hotel-cancellations/cancel-rate-by-month_hu_a64a0892d00052e5.webp" width="1120"></p>
+
+<h2 id="failures">9. Where it fails</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Group (2017)</th><th class="n">Actual rate</th><th class="n">Predicted</th><th class="n">PR-AUC model</th><th class="n">PR-AUC rule</th></tr></thead>
+  <tbody>
+    <tr><td>City hotel</td><td class="n">42.6%</td><td class="n">40.8%</td><td class="n">0.83</td><td class="n">0.66</td></tr>
+    <tr><td>Resort hotel</td><td class="n">30.8%</td><td class="n">22.5%</td><td class="n">0.72</td><td class="n">0.49</td></tr>
+    <tr><td>Booked 0–7 days ahead</td><td class="n">8.7%</td><td class="n">10.3%</td><td class="n">0.24</td><td class="n">0.13</td></tr>
+    <tr><td>Direct bookings</td><td class="n">15.5%</td><td class="n">14.3%</td><td class="n">0.29</td><td class="n">0.24</td></tr>
+  </tbody>
+</table></div>
+<figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="figures/cancel_rate_by_month_dark.png">
+    <img src="figures/cancel_rate_by_month_light.png" alt="Monthly cancellation rate by hotel, July 2015 to August 2017. The resort hotel's rate rises from about 16% in January 2017 to 39% by August." loading="lazy">
+  </picture>
+  <figcaption>Cancellation rates move over time; the resort's rose through 2017, beyond anything in the training data.</figcaption>
+</figure>
 <ul>
-<li><strong>Drift:</strong> the resort&rsquo;s cancellation rate rose from 25% to 31%, and the model, trained on the past, misses it. Overall it under-predicts 2017 cancellations by 10%. In use it needs monthly refits.</li>
-<li><strong>Last-minute and direct bookings</strong> rarely cancel, and when they do, the reason is not in the data.</li>
-<li><strong>Non-refundable bookings cancel 99% of the time.</strong> They are mostly group and tour-operator blocks, probably released when unsold. The model learns this for these two hotels, but it would not transfer to a hotel where &ldquo;non-refundable&rdquo; means paid.</li>
+  <li><strong>Drift:</strong> the resort's cancellation rate rose from 25% to 31%, and the model, trained on the past,
+  misses it. Overall it under-predicts 2017 cancellations by 10%; in use it needs monthly refits.</li>
+  <li><strong>Last-minute and direct bookings</strong> rarely cancel, and when they do, the reason is not in the data.</li>
+  <li><strong>Non-refundable bookings cancel 99% of the time.</strong> They are mostly group and tour-operator blocks,
+  probably released when unsold. The model learns this for these two hotels, but it would not transfer to a hotel where
+  "non-refundable" means paid.</li>
 </ul>
-<h2 id="9-error-handling">9. Error Handling<a hidden class="anchor" aria-hidden="true" href="#9-error-handling">#</a></h2>
-<p><code>python -m hotels.predict bookings.csv</code> scores new bookings. Bad input stops with a one-line message and exit code 2; recoverable issues print a warning and scoring continues. Every case below is covered by a test.</p>
-<table>
-	<thead>
-			<tr>
-					<th>Input</th>
-					<th>Behaviour</th>
-			</tr>
-	</thead>
-	<tbody>
-			<tr>
-					<td>Missing, empty or unreadable file; missing columns</td>
-					<td>Error naming the problem</td>
-			</tr>
-			<tr>
-					<td>Text or negative numbers; impossible dates (31 April)</td>
-					<td>Error naming the rows</td>
-			</tr>
-			<tr>
-					<td>No trained model</td>
-					<td>Error with the command to build it</td>
-			</tr>
-			<tr>
-					<td>Post-stay columns (e.g. reservation status) included</td>
-					<td>Warning; ignored, so they cannot leak</td>
-			</tr>
-			<tr>
-					<td>Unseen travel agent or segment</td>
-					<td>Warning; scored as &ldquo;other&rdquo;</td>
-			</tr>
-			<tr>
-					<td>Zero guests</td>
-					<td>Warning; scored and flagged</td>
-			</tr>
-	</tbody>
-</table>
-<p>The data step also refuses a file whose SHA-256 hash has changed, and a test checks that the published numbers reproduce.</p>
-<h2 id="10-limitations">10. Limitations<a hidden class="anchor" aria-hidden="true" href="#10-limitations">#</a></h2>
+
+<h2 id="errors">10. Error handling</h2>
+<p><code>python -m hotels.predict bookings.csv</code> scores new bookings. Bad input stops with a one-line message and
+exit code 2; recoverable issues print a warning and scoring continues. Every case is covered by a test.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Input</th><th>Behaviour</th></tr></thead>
+  <tbody>
+    <tr><td>Missing, empty or unreadable file; missing columns</td><td>Error naming the problem</td></tr>
+    <tr><td>Text or negative numbers; impossible dates (31 April)</td><td>Error naming the rows</td></tr>
+    <tr><td>No trained model</td><td>Error with the command to build it</td></tr>
+    <tr><td>Post-stay columns (e.g. reservation status) included</td><td>Warning; ignored, so they cannot leak</td></tr>
+    <tr><td>Unseen travel agent or segment</td><td>Warning; scored as "other"</td></tr>
+    <tr><td>Zero guests</td><td>Warning; scored and flagged</td></tr>
+  </tbody>
+</table></div>
+<p>The data step also refuses a file whose SHA-256 hash has changed, and a test checks that the published numbers
+reproduce.</p>
+
+<h2 id="limitations">11. Limitations</h2>
 <ul>
-<li><strong>Two hotels, one country, 2015–17:</strong> this is a method to refit on a hotel&rsquo;s own data, not a ready model.</li>
-<li><strong>Upper-bound euros:</strong> every night is assumed full, the walk cost is assumed, and each booking counts for one night.</li>
-<li><strong>Final values only:</strong> special requests and price may have been updated after booking.</li>
-<li><strong>One baseline added late:</strong> the stronger no-ML overbooking policy came after the first test run, and it is labelled as such.</li>
-<li><strong>Prediction, not cause:</strong> the model says who is likely to cancel, not whether a reminder would change that.</li>
+  <li><strong>Two hotels, one country, 2015–17:</strong> this is a method to refit on a hotel's own data, not a ready
+  model.</li>
+  <li><strong>Upper-bound euros:</strong> every night is assumed full, the walk cost is assumed, and each booking
+  counts for one night.</li>
+  <li><strong>Final values only:</strong> special requests and price may have been updated after booking.</li>
+  <li><strong>Added after the test:</strong> the stronger no-ML overbooking policy and the comparison in Section 8 came
+  after the headline was fixed, and neither changed it.</li>
+  <li><strong>Prediction, not cause:</strong> the model says who is likely to cancel, not whether a reminder would
+  change that.</li>
 </ul>
-<h2 id="reproduce">Reproduce<a hidden class="anchor" aria-hidden="true" href="#reproduce">#</a></h2>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">git clone https://github.com/linyutian/hotel-cancellations.git <span class="o">&amp;&amp;</span> <span class="nb">cd</span> hotel-cancellations
-</span></span><span class="line"><span class="cl">uv venv --python 3.14 <span class="o">&amp;&amp;</span> <span class="nb">source</span> .venv/bin/activate   <span class="c1"># macOS: brew install libomp</span>
-</span></span><span class="line"><span class="cl">uv pip install -r requirements-lock.txt <span class="o">&amp;&amp;</span> uv pip install -e . --no-deps
-</span></span><span class="line"><span class="cl">python -m hotels.prepare <span class="o">&amp;&amp;</span> pytest                   <span class="c1"># 19 tests, incl. the headline check</span>
-</span></span></code></pre></div><p>The data is in the repository and every result is deterministic. The <a href="https://github.com/linyutian/hotel-cancellations#reproduce">README</a> maps each number and figure to its notebook; the full method is in <a href="https://github.com/linyutian/hotel-cancellations/blob/main/TECHNICAL.md">TECHNICAL.md</a>.</p>
 
+<h2 id="reproduce">Reproduce</h2>
+<pre><code>git clone https://github.com/linyutian/hotel-cancellations.git &amp;&amp; cd hotel-cancellations
+uv venv --python 3.14 &amp;&amp; source .venv/bin/activate     # macOS: brew install libomp
+uv pip install -r requirements-lock.txt &amp;&amp; uv pip install -e . --no-deps
+python -m hotels.prepare &amp;&amp; pytest                     # 19 tests, incl. the headline check</code></pre>
+<p>The data is in the repository and every result is deterministic. The
+<a href="https://github.com/linyutian/hotel-cancellations#reproduce">README</a> maps each number and figure to its
+notebook; the full method is in
+<a href="https://github.com/linyutian/hotel-cancellations/blob/main/TECHNICAL.md">TECHNICAL.md</a>.</p>
 
-  </div>
-
-  <footer class="post-footer">
-    <ul class="post-tags">
-    </ul>
-  </footer>
-</article>
-    </main>
-    
-<footer class="footer">
-        <span>&copy; 2026 <a href="http://localhost:1414/hotel-cancellations/">Hotel Cancellation Forecast</a></span> · 
-
-    
-    
-    <span>
-        Powered by
-        <a href="https://gohugo.io/?utm_source=papermod" rel="noopener" target="_blank">Hugo</a> &
-        <a href="https://github.com/adityatelange/hugo-PaperMod/" rel="noopener" target="_blank">PaperMod</a>
-    </span>
+<footer>
+  <p>Independent analysis of public, anonymised data; not affiliated with the hotels or the dataset's authors.</p>
+  <p>Code: <a href="https://github.com/linyutian/hotel-cancellations/blob/main/LICENSE">MIT License</a>. Data: Antonio,
+  N., de Almeida, A. &amp; Nunes, L. (2019), <a href="https://doi.org/10.1016/j.dib.2018.11.126">Hotel booking demand
+  datasets</a>, <i>Data in Brief</i> 22, 41–49, CC BY 4.0.</p>
 </footer>
-<a href="#top" id="top-link" class="top-link hidden" aria-label="go to top" title="Go to Top (Alt + G)" accesskey="g">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevrons-up">
-        <polyline points="17 11 12 6 7 11"></polyline>
-        <polyline points="17 18 12 13 7 18"></polyline>
-    </svg>
-</a>
-
-<script>
-    let menu = document.getElementById('menu');
-    if (menu) {
-        
-        const scrollPosition = localStorage.getItem("menu-scroll-position");
-        if (scrollPosition) {
-            menu.scrollLeft = parseInt(scrollPosition, 10);
-        }
-        
-        menu.onscroll = function () {
-            localStorage.setItem("menu-scroll-position", menu.scrollLeft);
-        }
-    }
-
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener("click", function (e) {
-            e.preventDefault();
-            var id = this.getAttribute("href").substr(1);
-            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView({
-                    behavior: "smooth"
-                });
-            } else {
-                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView();
-            }
-            if (id === "top") {
-                history.replaceState(null, null, " ");
-            } else {
-                history.pushState(null, null, `#${id}`);
-            }
-        });
-    });
-
-</script>
-<script>
-    var toplink = document.getElementById("top-link");
-    window.onscroll = function () {
-        const scrollThreshold = window.innerHeight;
-        if (document.body.scrollTop > scrollThreshold || document.documentElement.scrollTop > scrollThreshold) {
-            toplink.classList.remove("hidden");
-        } else {
-            toplink.classList.add("hidden");
-        }
-    };
-
-</script>
-<script>
-    document.getElementById("theme-toggle").addEventListener("click", () => {
-        const html = document.querySelector("html");
-        if (html.dataset.theme === "dark") {
-            html.dataset.theme = 'light';
-            localStorage.setItem("pref-theme", 'light');
-        } else {
-            html.dataset.theme = 'dark';
-            localStorage.setItem("pref-theme", 'dark');
-        }
-    })
-
-</script>
-<script>
-    document.querySelectorAll('pre > code').forEach((codeblock) => {
-        const container = codeblock.parentNode.parentNode;
-
-        const copybutton = document.createElement('button');
-        copybutton.classList.add('copy-code');
-        copybutton.innerHTML = 'copy';
-
-        function copyingDone() {
-            copybutton.innerHTML = 'copied!';
-            setTimeout(() => {
-                copybutton.innerHTML = 'copy';
-            }, 2000);
-        }
-
-        copybutton.addEventListener('click', (cb) => {
-            if ('clipboard' in navigator) {
-                navigator.clipboard.writeText(codeblock.textContent);
-                copyingDone();
-                return;
-            }
-
-            const range = document.createRange();
-            range.selectNodeContents(codeblock);
-            const selection = window.getSelection();
-            selection.removeAllRanges();
-            selection.addRange(range);
-            try {
-                document.execCommand('copy');
-                copyingDone();
-            } catch (e) { };
-            selection.removeRange(range);
-        });
-
-        if (container.classList.contains("highlight")) {
-            container.appendChild(copybutton);
-        } else if (container.parentNode.firstChild == container) {
-            
-        } else if (codeblock.parentNode.parentNode.parentNode.parentNode.parentNode.nodeName == "TABLE") {
-            
-            codeblock.parentNode.parentNode.parentNode.parentNode.parentNode.appendChild(copybutton);
-        } else {
-            
-            codeblock.parentNode.appendChild(copybutton);
-        }
-    });
-</script>
+</main>
 </body>
-
 </html>
