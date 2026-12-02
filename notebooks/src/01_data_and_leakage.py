@@ -43,11 +43,11 @@ pd.DataFrame({name: {"rows": int(m.sum()), "cancel rate if true": raw.loc[m, "is
 # %% [markdown]
 # - **Parking spaces > 0 → 0% cancelled** (7,416 rows): parking is recorded at arrival. Dropped.
 # - **Assigned room ≠ reserved → rarely cancelled**: the room is assigned at check-in. Dropped.
-# - **Country = Portugal → 57% vs 24%**: the data paper notes nationality is often only confirmed
-#   at check-in, so cancelled bookings keep a default. Dropped.
+# - **Country = Portugal → 57% vs 24%**: a likely cause is that nationality is only confirmed at
+#   check-in, so cancelled bookings keep a default. Not verified, so dropped to be safe.
 # - **Booking changes**: can be made right up to arrival, so the value is not known at booking time. Dropped.
 # - **Non-refundable deposit → 99% cancelled**: known at booking time, so it is kept, but it is a
-#   quirk (mostly group / tour-operator blocks at the city hotel), discussed in TECHNICAL.md.
+#   quirk (mostly Groups and Offline TA/TO bookings at the city hotel), discussed in TECHNICAL.md.
 
 # %%
 print("leaky (always dropped):", LEAKY_COLUMNS)
