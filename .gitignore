@@ -1,0 +1,23 @@
+# working notes, kept local (not public)
+PLAN.md
+WORKLOG.md
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# secrets
+.env
+
+# model artifacts and generated predictions
+models/
+data/outputs/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
