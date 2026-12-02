@@ -49,3 +49,24 @@ def test_splits_on_real_data(real):
     assert s.loc["valid", "max"] < s.loc["test", "min"]
     assert str(s.loc["test", "min"].date()) == "2017-01-01"
     assert set(real["split"]) == {"train", "valid", "test"}
+
+
+def test_download_failure_leaves_no_partial_file(tmp_path, monkeypatch):
+    import urllib.request
+    from hotels import download
+    target = tmp_path / "hotels.csv"
+    monkeypatch.setattr(download, "RAW_FILE", target)
+    def fail(url, dest):
+        open(dest, "w").write("partial")
+        raise OSError("network down")
+    monkeypatch.setattr(urllib.request, "urlretrieve", fail)
+    assert download.main() == 2
+    assert not target.exists() and not target.with_suffix(".part").exists()
+
+
+def test_download_rejects_changed_file(tmp_path, monkeypatch):
+    from hotels import download
+    target = tmp_path / "hotels.csv"
+    target.write_text("not the real data")
+    monkeypatch.setattr(download, "RAW_FILE", target)
+    assert download.main() == 2

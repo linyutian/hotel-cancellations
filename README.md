@@ -80,7 +80,7 @@ uv pip install -r requirements-lock.txt && uv pip install -e . --no-deps
 brew install libomp                                  # macOS only, for LightGBM
 python -m hotels.download    # checks the committed CSV's SHA-256 (downloads it if missing)
 python -m hotels.prepare     # -> data/processed/bookings.parquet
-pytest                       # 19 tests, a few seconds; includes a headline-reproduction test
+pytest                       # 25 tests, a few seconds; includes a headline-reproduction test
 python -m ipykernel install --user --name hotel-cancellations
 for n in 01_data_and_leakage 02_model_choice 03_test_and_impact 04_published_comparison; do
   jupyter nbconvert --to notebook --execute --inplace \

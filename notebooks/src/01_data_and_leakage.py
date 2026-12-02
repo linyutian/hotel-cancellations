@@ -1,7 +1,7 @@
 # %% [markdown]
 # # 01 · Data, leakage checks and splits
-# What the raw data contains, which columns would leak the outcome, the cleaning rules
-# (applied by `hotels.prepare`), and the time-based splits. Evidence for TECHNICAL.md §2–4.
+# Which columns leak the outcome, the cleaning rules (applied by `hotels.prepare`) and the
+# time-based splits.
 
 # %%
 import pandas as pd
@@ -18,15 +18,15 @@ print("cancellation rate", round(raw["is_canceled"].mean(), 3))
 
 # %% [markdown]
 # ## The label
-# `is_canceled` is exactly `reservation_status` ∈ {Canceled, No-Show}; so `reservation_status`
-# (and its date) are the label in disguise.
+# `is_canceled` = 1 exactly when `reservation_status` is Canceled or No-Show, so that column and
+# its date are the label in another form.
 
 # %%
 pd.crosstab(raw["reservation_status"], raw["is_canceled"])
 
 # %% [markdown]
 # ## Columns that look recorded after the outcome
-# A booking-time input should not separate the classes perfectly. Cancellation rate by value:
+# A booking-time input should not separate the classes almost perfectly.
 
 # %%
 checks = {
@@ -41,13 +41,12 @@ pd.DataFrame({name: {"rows": int(m.sum()), "cancel rate if true": raw.loc[m, "is
               for name, m in checks.items()}).T.round(3)
 
 # %% [markdown]
-# - **Parking spaces > 0 → 0% cancelled** (7,416 rows): parking is recorded at arrival. Dropped.
-# - **Assigned room ≠ reserved → rarely cancelled**: the room is assigned at check-in. Dropped.
-# - **Country = Portugal → 57% vs 24%**: a likely cause is that nationality is only confirmed at
-#   check-in, so cancelled bookings keep a default. Not verified, so dropped to be safe.
-# - **Booking changes**: can be made right up to arrival, so the value is not known at booking time. Dropped.
-# - **Non-refundable deposit → 99% cancelled**: known at booking time, so it is kept, but it is a
-#   quirk (mostly Groups and Offline TA/TO bookings at the city hotel), discussed in TECHNICAL.md.
+# - **Parking spaces > 0 → 0% cancelled:** recorded at arrival. Dropped.
+# - **Assigned room ≠ reserved → 5% cancelled:** assigned at check-in. Dropped.
+# - **Country = Portugal → 57% vs 24%:** hotels often record country only at check-in
+#   (Antonio, de Almeida & Nunes, 2019). Dropped.
+# - **Booking changes:** can change up to arrival. Dropped.
+# - **Non-refundable deposit → 99% cancelled:** known at booking, so kept (TECHNICAL.md §9).
 
 # %%
 print("leaky (always dropped):", LEAKY_COLUMNS)
@@ -63,8 +62,8 @@ print("exact duplicate rows in raw:", int(raw.drop(columns="arrival").duplicated
 df.groupby(["split", "hotel"])["is_canceled"].agg(bookings="size", cancel_rate="mean").round(3)
 
 # %% [markdown]
-# The cancellation rate moves over time, most for the resort hotel (25% in the training year,
-# 31% in 2017). Any model trained on the past will partly miss that shift.
+# The resort hotel's cancellation rate rises from 25% (training year) to 31% (2017), a shift a
+# model trained on the past will partly miss.
 
 # %%
 m = (df.assign(month=df["arrival_date"].dt.to_period("M").dt.to_timestamp())

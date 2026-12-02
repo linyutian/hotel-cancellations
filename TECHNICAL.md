@@ -226,6 +226,8 @@ warning and scoring continues. Tested in `tests/test_predict.py`.
 | File missing, empty or not a CSV | Error |
 | Required columns missing | Error naming the columns |
 | Non-numeric or negative numbers (lead time, ADR, guests, …) | Error naming the rows (first 10) |
+| Infinite values; `is_repeated_guest` other than 0/1 | Error naming the rows |
+| Saved model unreadable or built by an older version of the code | Error with the command to rebuild it |
 | Impossible arrival date (e.g. 31 April) or unknown month name | Error naming the rows |
 | No saved model | Error with the build commands |
 | Columns not known at booking time (e.g. `reservation_status`) present | Warning; ignored |
@@ -234,7 +236,7 @@ warning and scoring continues. Tested in `tests/test_predict.py`.
 | Blank `children` | Treated as 0 |
 
 The pipeline also checks its own inputs:
-- `hotels.download` fails if the CSV's SHA-256 changes;
+- `hotels.download` fails if the CSV's SHA-256 changes, and a failed download leaves no partial file;
 - `hotels.prepare` and `hotels.train` say which command to run when a file is missing;
 - a test checks that the headline numbers reproduce from code and data.
 

@@ -33,6 +33,10 @@ def test_scores_valid_input(make_raw, model):
     (lambda r: r.assign(arrival_date_day_of_month=[31, 5], arrival_date_month=["April", "May"]),
      "invalid arrival date"),
     (lambda r: r.iloc[0:0], "no bookings"),
+    (lambda r: r.assign(children=["abc", 1]), "'children' must be a non-negative number; bad rows: 2"),
+    (lambda r: r.assign(adr=["inf", 50]), "'adr' must be a non-negative number; bad rows: 2"),
+    (lambda r: r.assign(adr=[100, None]), "'adr' must be a non-negative number; bad rows: 3"),
+    (lambda r: r.assign(is_repeated_guest=[5, 0]), "'is_repeated_guest' must be 0 or 1; bad rows: 2"),
 ])
 def test_bad_input_raises(make_raw, change, message):
     with pytest.raises(InputError, match=message.replace("(", r"\(")):
@@ -65,5 +69,8 @@ def test_cli_exit_codes(tmp_path, make_raw, model, capsys):
     empty = tmp_path / "e.csv"; empty.write_text("")
     assert main([str(empty), "--model", str(mpath)]) == 2
     assert main([str(good), "--model", str(tmp_path / "missing.pkl")]) == 2
+    broken = tmp_path / "broken.pkl"; broken.write_bytes(b"not a model")
+    assert main([str(good), "--model", str(broken)]) == 2
     err = capsys.readouterr().err
     assert "file not found" in err and "could not read" in err and "no saved model" in err
+    assert "could not load the model" in err

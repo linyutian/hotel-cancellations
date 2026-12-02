@@ -1,7 +1,7 @@
 # %% [markdown]
 # # 02 · Baselines and model choice (validation period only)
-# Fit on arrivals Jul 2015 – Jun 2016, judge on Jul – Dec 2016. The 2017 test period is not
-# touched here. Output: `results/experiments.csv` and `results/choice.json`.
+# Fit on Jul 2015 – Jun 2016, compare on Jul – Dec 2016; 2017 is not used. Writes
+# `results/experiments.csv` and `results/choice.json`.
 
 # %%
 import json
@@ -19,8 +19,8 @@ print(len(tr), "train /", len(va), "validation bookings")
 
 # %% [markdown]
 # ## Non-AI rule
-# Flag a booking if it has a non-refundable deposit, the guest cancelled before, or it was booked
-# more than N days ahead. N is the value that maximises F1 **on the training year**.
+# Non-refundable deposit, a past cancellation, or lead time > N days; N maximises F1 on the
+# training year.
 
 # %%
 grid = list(range(30, 520, 10))
@@ -33,8 +33,7 @@ print(f"validation: flags {flag.mean():.1%} of bookings, precision {y[flag].mean
 
 # %% [markdown]
 # ## Models
-# Logistic regression over a small grid of regularisation strengths; LightGBM over leaves ×
-# learning rate with early stopping on the validation set.
+# Logistic regression over C; LightGBM over leaves × learning rate, with early stopping.
 
 # %%
 rows, scores = [], {}
@@ -58,8 +57,8 @@ exp.to_csv(RESULTS / "experiments.csv", index=False)
 exp.drop(columns=["period"]).round(3)
 
 # %% [markdown]
-# ## Is the best LightGBM better than the best logistic regression?
-# Difference in PR-AUC with a 95% interval from resampling arrival weeks.
+# ## Best LightGBM vs best logistic regression
+# PR-AUC difference with a 95% week-bootstrap interval.
 
 # %%
 best_lr = exp[exp.model == "logreg"].sort_values("pr_auc").iloc[-1]
@@ -84,7 +83,7 @@ for name in [k_lr, k_gb]:
 
 # %% [markdown]
 # ## Calibration
-# Overbooking adds probabilities up, so totals matter, not just the ranking.
+# Overbooking sums the probabilities, so totals matter as well as ranking.
 
 # %%
 for name in [k_lr, k_gb]:
@@ -92,14 +91,11 @@ for name in [k_lr, k_gb]:
 calibration_table(y, scores[k_lr]).round(3)
 
 # %% [markdown]
-# Both models under-predict the total on the validation half-year by about 14–20%: the
-# cancellation rate rose relative to the training year (notebook 01). Logistic regression is
-# closer. We do not recalibrate on the validation period because the shift is in time, not in
-# the model; this is reported as a limitation, and the overbooking comparison shows its cost.
+# Both under-predict the total (−15% and −19%) because the cancellation rate rose over time;
+# this is reported as a limitation rather than recalibrated.
 #
 # ## Choice
-# The two model families are within noise on PR-AUC. **Logistic regression is chosen**: as good,
-# better calibrated (lower Brier score), faster, and its coefficients can be read.
+# PR-AUC is tied, so **logistic regression** is chosen: better calibrated, faster, readable.
 
 # %%
 choice = {"model": {"kind": "logreg", "C": float(json.loads(best_lr.params)["C"])},

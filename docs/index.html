@@ -304,7 +304,7 @@ reproduce.</p>
 <pre><code>git clone https://github.com/linyutian/hotel-cancellations.git &amp;&amp; cd hotel-cancellations
 uv venv --python 3.14 &amp;&amp; source .venv/bin/activate     # macOS: brew install libomp
 uv pip install -r requirements-lock.txt &amp;&amp; uv pip install -e . --no-deps
-python -m hotels.prepare &amp;&amp; pytest                     # 19 tests, incl. the headline check</code></pre>
+python -m hotels.prepare &amp;&amp; pytest                     # 25 tests, incl. the headline check</code></pre>
 <p>The data is in the repository and every result is deterministic. The
 <a href="https://github.com/linyutian/hotel-cancellations#reproduce">README</a> maps each number and figure to its
 notebook; the full method is in

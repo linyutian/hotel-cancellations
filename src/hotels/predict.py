@@ -42,13 +42,18 @@ def validate(raw: pd.DataFrame, warn=print) -> pd.DataFrame:
     ignored = [c for c in LEAKY_COLUMNS + SUSPECT_COLUMNS + ["is_canceled"] if c in raw.columns]
     if ignored:
         warn(f"warning: ignoring columns not known at booking time: {', '.join(ignored)}")
-    df = to_features(raw)
-    raw_children = raw["children"].astype(str).str.strip().isin(["", "nan", "NA", "None"])
+    # Check numbers on the raw values, before to_features fills blanks (only `children` may be blank).
     for c in NONNEGATIVE:
-        blank = raw_children if c == "children" else pd.Series(False, index=raw.index)
-        bad = (df[c].isna() & ~blank) | (df[c] < 0)
+        values = pd.to_numeric(raw[c], errors="coerce")
+        blank = raw[c].isna() | raw[c].astype(str).str.strip().eq("")
+        allowed_blank = blank if c == "children" else pd.Series(False, index=raw.index)
+        bad = (values.isna() & ~allowed_blank) | (values < 0) | np.isinf(values)
         if bad.any():
             raise InputError(f"'{c}' must be a non-negative number; bad rows: {_rows(bad)}")
+    flag = pd.to_numeric(raw["is_repeated_guest"], errors="coerce")
+    if not flag.isin([0, 1]).all():
+        raise InputError(f"'is_repeated_guest' must be 0 or 1; bad rows: {_rows(~flag.isin([0, 1]))}")
+    df = to_features(raw)
     bad_date = df["arrival_date"].isna()
     if bad_date.any():
         raise InputError(f"invalid arrival date (year, month name, day); bad rows: {_rows(bad_date)}")
@@ -88,8 +93,13 @@ def main(argv=None) -> int:
             raw = pd.read_csv(a.csv)
         except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError) as e:
             raise InputError(f"could not read {a.csv} as CSV: {e}") from None
-        with open(a.model, "rb") as f:
-            model = pickle.load(f)
+        try:
+            with open(a.model, "rb") as f:
+                model = pickle.load(f)
+            model.vocab.cat  # models saved by an older version of the code lack this
+        except (pickle.UnpicklingError, AttributeError, EOFError, ImportError) as e:
+            raise InputError(f"could not load the model at {a.model} ({e}); rebuild it with: "
+                             "python -m hotels.train") from None
         out = score(raw, model, warn)
     except InputError as e:
         print(f"error: {e}", file=sys.stderr)

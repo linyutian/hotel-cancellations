@@ -21,11 +21,14 @@ def sha256(path) -> str:
 def main() -> int:
     if not RAW_FILE.exists():
         RAW_FILE.parent.mkdir(parents=True, exist_ok=True)
+        part = RAW_FILE.with_suffix(".part")   # download to a temp name so a failure leaves no partial file
         try:
-            urllib.request.urlretrieve(SOURCE_URL, RAW_FILE)
+            urllib.request.urlretrieve(SOURCE_URL, part)
         except OSError as e:
+            part.unlink(missing_ok=True)
             print(f"error: could not download {SOURCE_URL}: {e}", file=sys.stderr)
             return 2
+        part.rename(RAW_FILE)
     digest = sha256(RAW_FILE)
     if digest != RAW_SHA256:
         print(f"error: {RAW_FILE.name} has SHA-256 {digest[:12]}…, expected {RAW_SHA256[:12]}…; "

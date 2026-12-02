@@ -1,8 +1,7 @@
 # %% [markdown]
 # # 03 · Test period (scored once) and business impact
-# The choice from notebook 02 is frozen: logistic regression (C = 0.1) and the rule with its
-# training-year threshold. Both are refit/applied on all of 2015–16 and scored on **2017 arrivals
-# (Jan–Aug), which no earlier step used**. Output: `results/metrics.json` and figures.
+# Logistic regression (C = 0.1) and the rule (N from notebook 02), refit on 2015–16 and scored
+# once on Jan – Aug 2017. Writes `results/metrics.json` and the figures.
 
 # %%
 import json
@@ -31,7 +30,7 @@ print("historical rate by hotel:", hist_rate.round(3).to_dict())
 
 # %% [markdown]
 # ## Headline: ranking quality on 2017
-# LightGBM (the runner-up) is also scored, for transparency only; it played no part in the choice.
+# LightGBM is scored for transparency only.
 
 # %%
 gbm_params = json.loads(pd.read_csv(RESULTS / "experiments.csv").query("model=='lightgbm'")
@@ -54,7 +53,6 @@ ci["model_minus_rule_pr_auc"] = week_bootstrap(
 
 # %% [markdown]
 # ## Model vs rule, flagging the same number of bookings
-# The rule is a yes/no list. Give the model the same number of flags and compare.
 
 # %%
 flag = rule_flag(te, N)
@@ -72,8 +70,7 @@ print(f"Flagging {k} bookings ({k/len(te):.1%}): rule precision {r_prec:.3f} / r
 
 # %% [markdown]
 # ## Capture curve
-# Work down each list from the riskiest booking: what share of all 2017 cancellations has been
-# found after contacting x% of bookings?
+# Share of all 2017 cancellations found after contacting x% of bookings, riskiest first.
 
 # %%
 def capture(score):
@@ -122,8 +119,7 @@ cal.round(3)
 
 # %% [markdown]
 # ## Where it still fails
-# Ranking quality and calibration by group. Non-refundable bookings are the easy 99% case; the
-# real test is everything else.
+# Ranking and calibration by group, and without the non-refundable bookings.
 
 # %%
 te["lead_band"] = pd.cut(te["lead_time"], [-1, 7, 30, 90, 180, 365, 1000],
@@ -145,19 +141,16 @@ print("excluding Non Refund: model PR-AUC", round(excl_nr["model"]["pr_auc"], 3)
       "rule", round(excl_nr["rule"]["pr_auc"], 3), "base rate", round(excl_nr["prevalence"], 3))
 
 # %% [markdown]
-# Largest misses among the bookings the model was most sure would stay:
+# Cancellations the model scored below 10%:
 
 # %%
 te[(te.p < 0.1) & (y == 1)].groupby(["hotel", "market_segment"]).size().sort_values(ascending=False).head(6)
 
 # %% [markdown]
 # ## Business impact: overbooking
-# For each hotel and arrival date in 2017, overbook by the expected number of cancellations
-# (rounded). Too few → empty rooms (each costs that night's average rate, ADR). Too many → walked
-# guests (each costs 2× ADR, an **assumption**; 1.5× and 3× shown). Every night is assumed sold out
-# (the data has no room counts), so these are **upper bounds**. One night per booking, keyed by
-# arrival date. The non-AI policy multiplies each hotel's 2015–16 cancellation rate by the
-# bookings that night.
+# Per hotel and arrival date, overbook by round(expected cancellations). Empty room = 1× ADR;
+# walked guest = 2× ADR (assumed; 1.5× and 3× shown). Every night is assumed full, so costs are
+# upper bounds. The no-ML policy uses each hotel's 2015–16 rate.
 
 # %%
 te["p_none"] = 0.0
