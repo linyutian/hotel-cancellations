@@ -87,7 +87,7 @@ python -m hotels.train       # saves models/model.pkl
 python -m hotels.predict my_bookings.csv   # -> my_bookings_scored.csv with p_cancel
 ```
 Everything is deterministic (seed 42). Notebook sources are in `notebooks/src/` (percent format);
-`python notebooks/src/build.py` regenerates the `.ipynb` files.
+`python notebooks/src/build.py` regenerates the `.ipynb` files without outputs; execute them afterwards.
 
 | Published number or figure | Where it comes from |
 |---|---|
