@@ -103,7 +103,8 @@ src/hotels/      config, download, prepare, models, metrics, train, predict, plo
 notebooks/       01 data and leakage · 02 model choice · 03 test and impact
 tests/           pytest suite (cleaning, leakage, metrics, every predict error path, reproduction)
 results/         metrics, experiments and figures (light and dark)
-docs/            the project page (GitHub Pages)
+site/            the project page source (Hugo + PaperMod): cd site && hugo --gc --minify
+docs/            the built project page (GitHub Pages)
 data/raw/        the dataset snapshot
 ```
 

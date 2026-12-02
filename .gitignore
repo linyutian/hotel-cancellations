@@ -24,3 +24,7 @@ data/outputs/
 
 # rebuilt by python -m hotels.prepare
 data/processed/
+
+# Hugo build cache
+site/resources/
+site/.hugo_build.lock
