@@ -21,3 +21,6 @@ data/outputs/
 .DS_Store
 .vscode/
 .idea/
+
+# rebuilt by python -m hotels.prepare
+data/processed/

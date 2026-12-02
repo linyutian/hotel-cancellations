@@ -1,0 +1,14 @@
+{
+  "model": {
+    "kind": "logreg",
+    "C": 0.1
+  },
+  "rule_lead_days": 330,
+  "validation": {
+    "lightgbm_minus_logreg_pr_auc": [
+      -0.0001276235427001282,
+      -0.008049996926041936,
+      0.009321757533024227
+    ]
+  }
+}

@@ -21,3 +21,36 @@ RAW_ROWS = 119_390
 LEAKY_COLUMNS = ["reservation_status", "reservation_status_date", "assigned_room_type"]
 
 SEED = 42
+
+PROCESSED_FILE = DATA_PROCESSED / "bookings.parquet"
+MODEL_FILE = ROOT / "models" / "model.pkl"
+
+# Splits by arrival date (inclusive start, exclusive end). The test period is scored once.
+SPLITS = {
+    "train": ("2015-07-01", "2016-07-01"),
+    "valid": ("2016-07-01", "2017-01-01"),
+    "test": ("2017-01-01", "2017-09-01"),
+}
+
+# Other columns dropped as possibly recorded after booking (see TECHNICAL.md §3).
+SUSPECT_COLUMNS = ["required_car_parking_spaces", "country", "booking_changes"]
+
+CATEGORICAL = [
+    "hotel", "meal", "market_segment", "distribution_channel", "reserved_room_type",
+    "deposit_type", "customer_type", "agent",
+]
+NUMERIC = [
+    "lead_time", "arrival_month", "arrival_dow", "stays_in_weekend_nights", "stays_in_week_nights",
+    "adults", "children", "babies", "is_repeated_guest", "previous_cancellations",
+    "previous_bookings_not_canceled", "days_in_waiting_list", "adr", "total_of_special_requests",
+    "has_company",
+]
+FEATURES = CATEGORICAL + NUMERIC
+LABEL = "is_canceled"
+
+# Business-impact assumptions (overbooking): cost of a walked guest as a multiple of the night's ADR.
+WALK_COST_MULTIPLE = 2.0
+WALK_COST_SENSITIVITY = [1.5, 2.0, 3.0]
+
+# The frozen choice from notebook 02 (model choice on the validation period).
+CHOSEN_MODEL = {"kind": "logreg", "C": 0.1}
